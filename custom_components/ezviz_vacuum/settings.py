@@ -20,7 +20,7 @@ Write = tuple[str, str, Any]
 """``(domain, identifier, payload)`` for an iot-feature PUT."""
 
 FAN_SPEEDS = ("quiet", "normal", "strong", "super")
-WATER_LEVELS = ("low", "middle", "high")
+WATER_LEVELS = ("dry", "low", "middle", "high")
 ROOM_SETTING_MODES = ("universal", "custom")
 
 
@@ -182,11 +182,17 @@ class MapCleanSetting(Setting):
 
     def read(self, device: Any, task: Any = None) -> Any:
         map_id = robot.active_map_id(device, task)
-        for entry in self._entries(device):
+        entries = self._entries(device)
+        for entry in entries:
             if isinstance(entry, Mapping) and entry.get("mapID") == map_id:
                 return entry.get(self.field)
         global_cfg = _global_clean_cfg(device, map_id)
-        return global_cfg.get(self.field) if global_cfg is not None else None
+        if global_cfg is not None:
+            return global_cfg.get(self.field)
+        for entry in entries:
+            if isinstance(entry, Mapping) and entry.get(self.field) is not None:
+                return entry.get(self.field)
+        return None
 
     def fallback_action(self, device: Any, task: Any, value: Any) -> Write | None:
         """RE7 Edge: suction and water go through ``SetGlobalCleanCfg``."""

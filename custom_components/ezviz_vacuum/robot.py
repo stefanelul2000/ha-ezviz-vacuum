@@ -145,6 +145,106 @@ def map_name(device: Mapping[str, Any] | None, map_id: int | None) -> str:
     return f"Map {map_id}" if map_id is not None else "Map"
 
 
+def forbidden_regions(
+    device: Mapping[str, Any] | None, map_id: int | None
+) -> list[tuple[int, int, int, int, str]]:
+    """Return ``[(ltx, lty, rbx, rby, type), ...]`` for ``map_id``."""
+    if map_id is None:
+        return []
+    result: list[tuple[int, int, int, int, str]] = []
+    for item in _as_list(feature(device, "SweeperMapMgr", "ForbiddenRegion")):
+        if not isinstance(item, Mapping) or _map_id(item.get("mapID")) != map_id:
+            continue
+        for pos in _as_list(item.get("position")):
+            if not isinstance(pos, Mapping):
+                continue
+            try:
+                ltx = int(pos["ltx"])
+                lty = int(pos["lty"])
+                rbx = int(pos["rbx"])
+                rby = int(pos["rby"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            left, right = sorted((ltx, rbx))
+            top, bottom = sorted((lty, rby))
+            if left == right or top == bottom:
+                continue
+            kind = str(pos.get("type") or "sweepMop")
+            result.append((left, top, right, bottom, kind))
+    return result
+
+
+def virtual_walls(
+    device: Mapping[str, Any] | None, map_id: int | None
+) -> list[tuple[int, int, int, int]]:
+    """Return ``[(startX, startY, endX, endY), ...]`` for ``map_id``."""
+    if map_id is None:
+        return []
+    result: list[tuple[int, int, int, int]] = []
+    for item in _as_list(feature(device, "SweeperMapMgr", "VirtualWall")):
+        if not isinstance(item, Mapping) or _map_id(item.get("mapID")) != map_id:
+            continue
+        for pos in _as_list(item.get("position")):
+            if not isinstance(pos, Mapping):
+                continue
+            try:
+                x1 = int(pos["startX"])
+                y1 = int(pos["startY"])
+                x2 = int(pos["endX"])
+                y2 = int(pos["endY"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if x1 == x2 and y1 == y2:
+                continue
+            result.append((x1, y1, x2, y2))
+    return result
+
+
+def upgrade_available(device: Mapping[str, Any] | None) -> bool | None:
+    """Return whether a firmware upgrade is reported as available."""
+    if not isinstance(device, Mapping):
+        return None
+    upgrade = device.get("UPGRADE")
+    if isinstance(upgrade, Mapping) and upgrade.get("isNeedUpgrade") is not None:
+        return bool(upgrade["isNeedUpgrade"])
+    status = device.get("STATUS")
+    if isinstance(status, Mapping) and status.get("upgradeAvailable") is not None:
+        return bool(status["upgradeAvailable"])
+    return None
+
+
+def indicator_light_enabled(device: Mapping[str, Any] | None) -> bool | None:
+    """Return whether the device indicator light is enabled."""
+    if not isinstance(device, Mapping):
+        return None
+    status = device.get("STATUS")
+    optionals = status.get("optionals") if isinstance(status, Mapping) else None
+    light = optionals.get("IndicatorLight") if isinstance(optionals, Mapping) else None
+    if isinstance(light, Mapping) and light.get("enable") is not None:
+        return bool(light["enable"])
+    return None
+
+
+def device_language(device: Mapping[str, Any] | None) -> str | None:
+    """Return the voice/device language reported under ``InfoMgr/DeviceLanguage``."""
+    block = feature(device, "InfoMgr", "DeviceLanguage")
+    if isinstance(block, Mapping) and block.get("languageType"):
+        return str(block["languageType"])
+    return None
+
+
+def voice_pack_info(device: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """Return ``SoundSetting/VoiceFileDownloadProgress`` metadata, if present."""
+    block = feature(device, "SoundSetting", "VoiceFileDownloadProgress")
+    if not isinstance(block, Mapping):
+        return None
+    return {
+        key: block.get(key)
+        for key in ("language", "status", "progress")
+        if block.get(key) is not None
+    } or None
+
+
 def room_name(raw_name: Any, room_id: Any, language: str | None = "en") -> str:
     """Translate a robot room name into a readable name.
 
