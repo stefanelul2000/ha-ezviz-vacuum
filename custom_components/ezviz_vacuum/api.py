@@ -219,7 +219,7 @@ class EzvizVacuumApi:
         *,
         domain: str,
         action: str,
-        payload: dict[str, Any],
+        payload: Any,
         fallback: tuple[str, str, Any] | None = None,
     ) -> dict[str, Any]:
         """Send an allow-listed settings action to the robot.

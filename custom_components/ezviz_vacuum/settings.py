@@ -393,6 +393,62 @@ class CleanPlanSetting(Setting):
         raise ValueError(f"Schedule {self.plan_id} does not exist")
 
 
+@dataclass(frozen=True)
+class ActiveMapSetting(Setting):
+    """Switch the active map via ``SweeperMapMgr/SwitchMap`` (input: integer mapID).
+
+    Writing ``MapBasicProperty`` alone only updates the cloud shadow without
+    reaching the robot; ``SwitchMap`` is the Plt2Dev action that actually
+    switches the active floor on the robot.
+    """
+
+    def read(self, device: Any, task: Any = None) -> int | None:
+        if not robot.maps(device):
+            return None
+        return robot.active_map_id(device, task)
+
+    def available(self, device: Any, task: Any = None) -> bool:
+        return len(robot.maps(device)) > 1
+
+    def action(self, device: Any, task: Any, value: Any) -> Write:
+        _, _, entries = self.write(device, task, value)
+        for entry in entries:
+            if entry.get("inUse") is True:
+                return "SweeperMapMgr", "SwitchMap", int(entry["mapID"])
+        raise ValueError(f"Map {value} does not exist")
+
+    def write(self, device: Any, task: Any, value: Any) -> Write:
+        raw_maps = feature(device, "SweeperMapMgr", "MapBasicProperty")
+        if not isinstance(raw_maps, list) or not raw_maps:
+            raise ValueError("No maps reported by the robot")
+        try:
+            target_id = int(value)
+        except (TypeError, ValueError) as err:
+            raise ValueError(f"Invalid map id: {value}") from err
+        matched = False
+        entries: list[dict[str, Any]] = []
+        for item in raw_maps:
+            if not isinstance(item, Mapping):
+                continue
+            entry = _strip(item)
+            try:
+                map_id = int(entry["mapID"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            is_target = map_id == target_id
+            if is_target:
+                matched = True
+            entry["mapID"] = map_id
+            entry["mapName"] = str(entry.get("mapName") or "")
+            entry["isFinishedClean"] = bool(entry.get("isFinishedClean", False))
+            entry["isExplored"] = bool(entry.get("isExplored", False))
+            entry["inUse"] = is_target
+            entries.append(entry)
+        if not matched:
+            raise ValueError(f"Map {target_id} does not exist")
+        return "SweeperMapMgr", "MapBasicProperty", entries
+
+
 def clean_plans(device: Any) -> list[Mapping[str, Any]]:
     """Return the cleaning schedules configured in the app."""
     block = feature(device, "SweeperCleanTask", "CleanPlan")

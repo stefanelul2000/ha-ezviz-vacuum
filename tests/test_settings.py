@@ -482,5 +482,89 @@ class RoomBatchTests(unittest.TestCase):
             )
 
 
+class ActiveMapSettingTests(unittest.TestCase):
+    """Switching maps sends SwitchMap and updates MapBasicProperty locally."""
+
+    @staticmethod
+    def _two_floor_device() -> dict:
+        return {
+            "FEATURE_INFO": {
+                "0": {
+                    "SweepingRobot": {
+                        "SweeperMapMgr": {
+                            "MapBasicProperty": [
+                                {
+                                    "isFinishedClean": 1,
+                                    "isExplored": 1,
+                                    "inUse": 1,
+                                    "mapID": 16,
+                                    "mapName": "1st floor",
+                                },
+                                {
+                                    "isFinishedClean": 1,
+                                    "isExplored": 1,
+                                    "inUse": 0,
+                                    "mapID": 12,
+                                    "mapName": "2nd floor",
+                                },
+                            ]
+                        }
+                    }
+                }
+            }
+        }
+
+    def test_available_only_with_multiple_maps(self) -> None:
+        setting = settings.ActiveMapSetting()
+        self.assertFalse(setting.available(fixtures.device()))
+        self.assertTrue(setting.available(self._two_floor_device()))
+
+    def test_write_converts_flags_to_booleans_and_switches_in_use(self) -> None:
+        device = self._two_floor_device()
+        setting = settings.ActiveMapSetting()
+        self.assertEqual(setting.read(device), 16)
+
+        domain, identifier, payload = setting.write(device, None, 12)
+        self.assertEqual((domain, identifier), ("SweeperMapMgr", "MapBasicProperty"))
+        self.assertEqual(
+            payload,
+            [
+                {
+                    "isFinishedClean": True,
+                    "isExplored": True,
+                    "inUse": False,
+                    "mapID": 16,
+                    "mapName": "1st floor",
+                },
+                {
+                    "isFinishedClean": True,
+                    "isExplored": True,
+                    "inUse": True,
+                    "mapID": 12,
+                    "mapName": "2nd floor",
+                },
+            ],
+        )
+        for entry in payload:
+            self.assertIsInstance(entry["isFinishedClean"], bool)
+            self.assertIsInstance(entry["isExplored"], bool)
+            self.assertIsInstance(entry["inUse"], bool)
+
+        const = load("const")
+        self.assertIn(("SweeperMapMgr", "SwitchMap"), const.SETTING_ACTIONS)
+        self.assertEqual(
+            setting.action(device, None, 12), ("SweeperMapMgr", "SwitchMap", 12)
+        )
+
+        updated = settings.apply_write(device, (domain, identifier, payload))
+        self.assertEqual(setting.read(updated), 12)
+
+    def test_unknown_map_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            settings.ActiveMapSetting().write(self._two_floor_device(), None, 99)
+        with self.assertRaises(ValueError):
+            settings.ActiveMapSetting().action(self._two_floor_device(), None, 99)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -92,7 +92,7 @@ def active_map_id(
         if isinstance(item, Mapping) and _map_id(item.get("mapID")) is not None
     ]
     for item in maps:
-        if item.get("inUse") is True:
+        if bool(item.get("inUse")):
             return _map_id(item["mapID"])
     for map_id in room_map_ids(device):
         return map_id
@@ -131,6 +131,32 @@ def room_map_ids(device: Mapping[str, Any] | None) -> list[int]:
         if isinstance(item, Mapping) and (map_id := _map_id(item.get("mapID"))):
             result.append(map_id)
     return result
+
+
+def maps(device: Mapping[str, Any] | None) -> list[tuple[int, str]]:
+    """Return ``[(map_id, label), ...]`` for every map in ``MapBasicProperty``.
+
+    Duplicate map names get their ``mapID`` appended so every select option is
+    distinct.
+    """
+    entries: list[tuple[int, str]] = []
+    seen_ids: set[int] = set()
+    for item in _as_list(feature(device, "SweeperMapMgr", "MapBasicProperty")):
+        if not isinstance(item, Mapping):
+            continue
+        map_id = _map_id(item.get("mapID"))
+        if map_id is None or map_id in seen_ids:
+            continue
+        seen_ids.add(map_id)
+        raw_name = str(item.get("mapName") or "").strip()
+        entries.append((map_id, raw_name or f"Map {map_id}"))
+    counts: dict[str, int] = {}
+    for _, label in entries:
+        counts[label] = counts.get(label, 0) + 1
+    return [
+        (map_id, f"{label} ({map_id})" if counts[label] > 1 else label)
+        for map_id, label in entries
+    ]
 
 
 def map_name(device: Mapping[str, Any] | None, map_id: int | None) -> str:
