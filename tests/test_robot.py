@@ -108,6 +108,44 @@ class MapTests(unittest.TestCase):
         )
         self.assertEqual(robot.map_rooms(self._re4_device(True), 2, {}), [])
 
+    def test_active_map_id_accepts_integer_in_use_flag(self) -> None:
+        device = {
+            "FEATURE_INFO": {
+                "0": {
+                    "SweepingRobot": {
+                        "SweeperMapMgr": {
+                            "MapBasicProperty": [
+                                {"mapID": 16, "mapName": "1st floor", "inUse": 0},
+                                {"mapID": 12, "mapName": "2nd floor", "inUse": 1},
+                            ]
+                        }
+                    }
+                }
+            }
+        }
+        self.assertEqual(robot.active_map_id(device), 12)
+        self.assertEqual(robot.maps(device), [(16, "1st floor"), (12, "2nd floor")])
+
+    def test_maps_deduplicates_identical_names(self) -> None:
+        device = {
+            "FEATURE_INFO": {
+                "0": {
+                    "SweepingRobot": {
+                        "SweeperMapMgr": {
+                            "MapBasicProperty": [
+                                {"mapID": 16, "mapName": "Floor"},
+                                {"mapID": 12, "mapName": "Floor"},
+                                {"mapID": 5, "mapName": ""},
+                            ]
+                        }
+                    }
+                }
+            }
+        }
+        self.assertEqual(
+            robot.maps(device), [(16, "Floor (16)"), (12, "Floor (12)"), (5, "Map 5")]
+        )
+
     @staticmethod
     def _re4_device(room_clean_cfg: object) -> dict:
         return {

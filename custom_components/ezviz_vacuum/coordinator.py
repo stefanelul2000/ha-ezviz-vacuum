@@ -516,6 +516,9 @@ class EzvizVacuumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # full device report confirms it.
         self._device = apply_write(device, write)
         self.async_set_updated_data({**self.data, "device": self._device})
+        if write[:2] == ("SweeperMapMgr", "MapBasicProperty"):
+            # Switching maps changes the map image and per-room entities.
+            await self.async_refresh_device()
 
     async def async_clean_segments(self, segment_ids: list[str]) -> None:
         """Clean the selected rooms with the robot's own settings."""

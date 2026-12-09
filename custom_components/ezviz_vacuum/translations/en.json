@@ -315,6 +315,9 @@
           "middle": "Medium",
           "high": "High"
         }
+      },
+      "active_map": {
+        "name": "Active map"
       }
     },
     "number": {

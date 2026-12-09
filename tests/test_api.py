@@ -334,6 +334,17 @@ class ApiTests(unittest.TestCase):
                 "ab1234567", domain="SweeperMapMgr", action="DeleteMap", payload={}
             )
 
+    def test_switch_map_action_sends_integer_map_id(self) -> None:
+        self.api.send_setting_action(
+            "ab1234567",
+            domain="SweeperMapMgr",
+            action="SwitchMap",
+            payload=12,
+        )
+        call = self.client._session.calls[0]
+        self.assertTrue(call["url"].endswith("/SweeperMapMgr/SwitchMap"))
+        self.assertEqual(json.loads(call["data"]), 12)
+
     def test_clean_mode_accepts_robot_enum(self) -> None:
         for mode in ("sweep", "mop", "sweepAndMop", "sweepThenMop"):
             self.api.set_clean_mode("ab1234567", mode)

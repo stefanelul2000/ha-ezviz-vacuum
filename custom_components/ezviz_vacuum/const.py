@@ -88,5 +88,7 @@ SETTING_ACTIONS: frozenset[tuple[str, str]] = frozenset(
         ("SweeperMapMgr", "ModifyRoomCustomCleanCfgBatch"),
         # RE7 Edge: suction and water for the whole map.
         ("SweeperMapMgr", "SetGlobalCleanCfg"),
+        # Switch the active floor/map on multi-map robots (input: integer mapID).
+        ("SweeperMapMgr", "SwitchMap"),
     }
 )
