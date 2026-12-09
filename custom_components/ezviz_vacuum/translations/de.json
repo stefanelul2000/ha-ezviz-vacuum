@@ -198,6 +198,18 @@
       },
       "wifi_signal": {
         "name": "WLAN-Signal"
+      },
+      "wifi_ssid": {
+        "name": "WLAN-Netzwerk"
+      },
+      "local_ip": {
+        "name": "Lokale IP-Adresse"
+      },
+      "device_language": {
+        "name": "Sprachausgabe"
+      },
+      "previous_task": {
+        "name": "Vorherige Aufgabe"
       }
     },
     "switch": {
@@ -254,6 +266,7 @@
       "water_level": {
         "name": "Wassermenge",
         "state": {
+          "dry": "Aus (trocken)",
           "low": "Niedrig",
           "middle": "Mittel",
           "high": "Hoch"
@@ -287,6 +300,7 @@
       "room_water_level": {
         "name": "{room} Wassermenge",
         "state": {
+          "dry": "Aus (trocken)",
           "low": "Niedrig",
           "middle": "Mittel",
           "high": "Hoch"
@@ -311,6 +325,7 @@
       "room_device_water_level": {
         "name": "Wassermenge",
         "state": {
+          "dry": "Aus (trocken)",
           "low": "Niedrig",
           "middle": "Mittel",
           "high": "Hoch"
@@ -363,6 +378,15 @@
       },
       "do_not_disturb_active": {
         "name": "Nicht stören aktiv"
+      },
+      "picked_up": {
+        "name": "Angehoben"
+      },
+      "firmware_update": {
+        "name": "Firmware-Update verfügbar"
+      },
+      "indicator_light": {
+        "name": "Statusanzeige"
       }
     }
   },

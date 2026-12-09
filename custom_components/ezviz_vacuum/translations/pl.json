@@ -198,6 +198,18 @@
       },
       "wifi_signal": {
         "name": "Sygnał Wi-Fi"
+      },
+      "wifi_ssid": {
+        "name": "Sieć Wi-Fi"
+      },
+      "local_ip": {
+        "name": "Lokalny adres IP"
+      },
+      "device_language": {
+        "name": "Język komunikatów"
+      },
+      "previous_task": {
+        "name": "Poprzednie zadanie"
       }
     },
     "switch": {
@@ -254,6 +266,7 @@
       "water_level": {
         "name": "Poziom wody",
         "state": {
+          "dry": "Wyłączona (na sucho)",
           "low": "Niski",
           "middle": "Średni",
           "high": "Wysoki"
@@ -287,6 +300,7 @@
       "room_water_level": {
         "name": "{room}: poziom wody",
         "state": {
+          "dry": "Wyłączona (na sucho)",
           "low": "Niski",
           "middle": "Średni",
           "high": "Wysoki"
@@ -311,6 +325,7 @@
       "room_device_water_level": {
         "name": "Poziom wody",
         "state": {
+          "dry": "Wyłączona (na sucho)",
           "low": "Niski",
           "middle": "Średni",
           "high": "Wysoki"
@@ -363,6 +378,15 @@
       },
       "do_not_disturb_active": {
         "name": "Tryb nie przeszkadzać aktywny"
+      },
+      "picked_up": {
+        "name": "Podniesiony"
+      },
+      "firmware_update": {
+        "name": "Dostępna aktualizacja oprogramowania"
+      },
+      "indicator_light": {
+        "name": "Dioda wskaźnika"
       }
     }
   },

@@ -73,6 +73,8 @@ class EzvizVacuumMapImage(RobotEntity, ImageEntity):
             "map_id": map_id,
             "map_name": robot.map_name(device, map_id),
             "versions": robot.map_versions(task, map_id),
+            "forbidden_regions": len(robot.forbidden_regions(device, map_id)),
+            "virtual_walls": len(robot.virtual_walls(device, map_id)),
             "error": self.coordinator.map_error,
             "calibration_points": calibration_points(self.coordinator.map_grid),
             "last_zones": [list(zone) for zone in self.coordinator.last_zones],

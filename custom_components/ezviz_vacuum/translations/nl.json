@@ -198,6 +198,18 @@
       },
       "wifi_signal": {
         "name": "Wifi-signaal"
+      },
+      "wifi_ssid": {
+        "name": "Wi-Fi-netwerk"
+      },
+      "local_ip": {
+        "name": "Lokaal IP-adres"
+      },
+      "device_language": {
+        "name": "Spraaktaal"
+      },
+      "previous_task": {
+        "name": "Vorige taak"
       }
     },
     "switch": {
@@ -254,6 +266,7 @@
       "water_level": {
         "name": "Waterniveau",
         "state": {
+          "dry": "Uit (droog)",
           "low": "Laag",
           "middle": "Gemiddeld",
           "high": "Hoog"
@@ -287,6 +300,7 @@
       "room_water_level": {
         "name": "{room} waterniveau",
         "state": {
+          "dry": "Uit (droog)",
           "low": "Laag",
           "middle": "Gemiddeld",
           "high": "Hoog"
@@ -311,6 +325,7 @@
       "room_device_water_level": {
         "name": "Waterniveau",
         "state": {
+          "dry": "Uit (droog)",
           "low": "Laag",
           "middle": "Gemiddeld",
           "high": "Hoog"
@@ -363,6 +378,15 @@
       },
       "do_not_disturb_active": {
         "name": "Niet storen actief"
+      },
+      "picked_up": {
+        "name": "Opgetild"
+      },
+      "firmware_update": {
+        "name": "Firmware-update beschikbaar"
+      },
+      "indicator_light": {
+        "name": "Indicatielampje"
       }
     }
   },

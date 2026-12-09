@@ -402,6 +402,35 @@ SENSORS: Final = (
         value_field="installed",
         icon="mdi:pipe",
     ),
+    RobotSensorDescription(
+        key="wifi_ssid",
+        translation_key="wifi_ssid",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:wifi",
+        value_fn=lambda data: _wifi(data).get("ssid") or None,
+    ),
+    RobotSensorDescription(
+        key="local_ip",
+        translation_key="local_ip",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:ip-network",
+        value_fn=lambda data: _wifi(data).get("address") or None,
+    ),
+    RobotSensorDescription(
+        key="device_language",
+        translation_key="device_language",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:translate",
+        value_fn=lambda data: robot.device_language(data.get("device")),
+        attributes_fn=lambda data: robot.voice_pack_info(data.get("device")),
+    ),
+    RobotSensorDescription(
+        key="previous_task",
+        translation_key="previous_task",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:history",
+        value_fn=lambda data: _task("preTask")(data) or None,
+    ),
 )
 
 

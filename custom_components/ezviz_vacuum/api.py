@@ -192,6 +192,30 @@ class EzvizVacuumApi:
             payload=mode,
         )
 
+    def get_feature(
+        self,
+        serial: str,
+        *,
+        domain: str,
+        identifier: str,
+    ) -> Any:
+        """Read one iot-feature property value from the EZVIZ cloud."""
+        response = self._cloud.request(
+            "GET",
+            f"/v3/iot-feature/feature/{serial.upper()}/SweepingRobot/0/{domain}/{identifier}",
+        )
+        response.raise_for_status()
+        result = response.json()
+        if not isinstance(result, dict):
+            raise EzvizVacuumApiError("EZVIZ returned an invalid response")
+        meta = result.get("meta")
+        code = meta.get("code") if isinstance(meta, dict) else result.get("code")
+        if code not in (None, 0, 200, "0", "200"):
+            raise EzvizVacuumApiError(
+                f"{domain}/{identifier}: {rejection_reason(result, code)}"
+            )
+        return result.get("data")
+
     def set_feature(
         self,
         serial: str,

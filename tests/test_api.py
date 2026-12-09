@@ -42,6 +42,10 @@ class FakeSession:
         self.calls.append({"url": url, **kwargs})
         return FakeResponse({"meta": {"code": 200}, "data": {"path": []}})
 
+    def request(self, method: str, url: str, **kwargs):
+        self.calls.append({"method": method, "url": url, **kwargs})
+        return getattr(self, "response", FakeResponse({"meta": {"code": 200}}))
+
 
 class FakeClient:
     """Stand-in for ``EzvizCloud``: records requests on a fake HTTP session."""
@@ -333,6 +337,21 @@ class ApiTests(unittest.TestCase):
             self.api.send_setting_action(
                 "ab1234567", domain="SweeperMapMgr", action="DeleteMap", payload={}
             )
+
+    def test_get_feature_reads_data_from_feature_endpoint(self) -> None:
+        self.client._session.response = FakeResponse(
+            {
+                "meta": {"code": 200},
+                "data": [{"mapID": 16, "waterQuantity": "dry"}],
+            }
+        )
+        data = self.api.get_feature(
+            "ab1234567", domain="SweeperMapMgr", identifier="StdCleanCfg"
+        )
+        self.assertEqual(data, [{"mapID": 16, "waterQuantity": "dry"}])
+        call = self.client._session.calls[0]
+        self.assertEqual(call["method"], "GET")
+        self.assertTrue(call["url"].endswith("/SweeperMapMgr/StdCleanCfg"))
 
     def test_clean_mode_accepts_robot_enum(self) -> None:
         for mode in ("sweep", "mop", "sweepAndMop", "sweepThenMop"):
