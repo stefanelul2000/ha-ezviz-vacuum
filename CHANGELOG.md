@@ -1,7 +1,23 @@
 # Changelog
 
-## Unreleased
+## 1.3.0b1 (beta)
 
+Changes since 1.2.1: multi-floor maps, map overlays and the RE5 Plus, by
+@Vangreen (#16, #17).
+
+- Multi-floor robots: a new **Active map** select switches the robot to
+  another saved map, with the app's `SwitchMap` command. The map image and
+  room entities follow the new map (#16).
+- The map shows no-go zones (red, or blue for mop-only zones) and virtual
+  walls (#17).
+- Robots that report their cleaning settings only as `StdCleanCfg`, such as
+  the RE5 Plus, now get suction, water level and passes: the integration
+  reads those settings directly (#17).
+- Water level has a new **Off (dry)** option, for the robot and per room
+  (#17).
+- New sensors: Wi-Fi network, local IP address, voice language and previous
+  task. New binary sensors: picked up, firmware update available and
+  indicator light (#17).
 - pycryptodome is now required as `>=3.23.0` instead of exactly 3.23.0, so it
   no longer clashes with the version Home Assistant itself installs.
 
