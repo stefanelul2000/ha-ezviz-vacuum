@@ -9,6 +9,7 @@ from typing import Any, Final
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import robot
@@ -26,6 +27,7 @@ from .settings import (
     FAN_SPEEDS,
     ROOM_SETTING_MODES,
     WATER_LEVELS,
+    ActiveMapSetting,
     FieldSetting,
     MapCleanSetting,
     RoomCleanSetting,
@@ -129,11 +131,14 @@ async def async_setup_entry(
 ) -> None:
     """Set up the robot setting selects."""
     coordinator = entry.runtime_data
-    entities = [
+    entities: list[SelectEntity] = [
         RobotSettingSelect(coordinator, description.key, description)
         for description in SELECTS
         if reported(coordinator, description.setting)
     ]
+    active_map_setting = ActiveMapSetting()
+    if reported(coordinator, active_map_setting):
+        entities.append(ActiveMapSelect(coordinator, active_map_setting))
     # Rooms are read once; reload the integration after editing the map.
     device = coordinator.data.get("device")
     task = coordinator.data.get("task")
@@ -210,3 +215,40 @@ class RobotSettingSelect(RobotSettingEntity, SelectEntity):
         """Send the chosen value to the robot."""
         values = self.entity_description.values
         await self.async_write_setting(values.get(option, option) if values else option)
+
+
+class ActiveMapSelect(RobotSettingEntity, SelectEntity):
+    """Select the active map/floor on robots with multiple saved maps."""
+
+    _attr_translation_key = "active_map"
+    _attr_icon = "mdi:floor-plan"
+
+    def __init__(
+        self, coordinator: EzvizVacuumCoordinator, setting: ActiveMapSetting
+    ) -> None:
+        super().__init__(coordinator, "active_map", setting)
+
+    def _map_options(self) -> list[tuple[int, str]]:
+        return robot.maps(self.coordinator.data.get("device"))
+
+    @property
+    def options(self) -> list[str]:
+        """Return the available map names."""
+        return [label for _, label in self._map_options()]
+
+    @property
+    def current_option(self) -> str | None:
+        """Return the name of the currently active map."""
+        active_id = self.setting_value
+        for map_id, label in self._map_options():
+            if map_id == active_id:
+                return label
+        return None
+
+    async def async_select_option(self, option: str) -> None:
+        """Switch the robot to the selected map."""
+        for map_id, label in self._map_options():
+            if label == option:
+                await self.async_write_setting(map_id)
+                return
+        raise ServiceValidationError(f"Unknown map option: {option}")

@@ -315,6 +315,9 @@
           "middle": "Gemiddeld",
           "high": "Hoog"
         }
+      },
+      "active_map": {
+        "name": "Actieve kaart"
       }
     },
     "number": {
