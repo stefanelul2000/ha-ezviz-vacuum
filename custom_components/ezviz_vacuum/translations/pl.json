@@ -330,6 +330,9 @@
           "middle": "Średni",
           "high": "Wysoki"
         }
+      },
+      "active_map": {
+        "name": "Aktywna mapa"
       }
     },
     "number": {

@@ -330,6 +330,9 @@
           "middle": "Mittel",
           "high": "Hoch"
         }
+      },
+      "active_map": {
+        "name": "Aktive Karte"
       }
     },
     "number": {
