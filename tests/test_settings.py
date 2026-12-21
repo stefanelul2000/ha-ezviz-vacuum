@@ -106,6 +106,28 @@ class MapCleanSettingTests(unittest.TestCase):
         setting = settings.MapCleanSetting("fanMode")
         self.assertEqual(setting.read(fixtures.device(), fixtures.task()), "super")
 
+    def test_reads_fallback_entry_when_active_map_missing(self) -> None:
+        device = {
+            "FEATURE_INFO": {
+                "0": {
+                    "SweepingRobot": {
+                        "SweeperMapMgr": {
+                            "StdCleanCfg": [
+                                {"mapID": 16, "waterQuantity": "dry", "cleanTimes": 2}
+                            ]
+                        }
+                    }
+                }
+            }
+        }
+        self.assertIn("dry", settings.WATER_LEVELS)
+        self.assertEqual(
+            settings.MapCleanSetting("waterQuantity").read(
+                device, fixtures.task(currentMapID=12)
+            ),
+            "dry",
+        )
+
     def test_write_changes_only_the_active_map(self) -> None:
         setting = settings.MapCleanSetting("fanMode")
         _, _, payload = setting.write(fixtures.device(), fixtures.task(), "quiet")

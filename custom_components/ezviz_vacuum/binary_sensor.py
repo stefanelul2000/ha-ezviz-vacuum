@@ -7,10 +7,12 @@ from dataclasses import dataclass
 from typing import Any, Final
 
 from homeassistant.components.binary_sensor import (
+    BinarySensorDeviceClass,
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import robot
@@ -37,6 +39,28 @@ BINARY_SENSORS: Final[tuple[RobotBinarySensorDescription, ...]] = (
         translation_key="do_not_disturb_active",
         icon="mdi:sleep",
         value_fn=lambda data: robot.task_data(data.get("task")).get("inDNDMode"),
+    ),
+    RobotBinarySensorDescription(
+        key="picked_up",
+        translation_key="picked_up",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        icon="mdi:robot-vacuum-alert",
+        value_fn=lambda data: robot.task_data(data.get("task")).get("pickup"),
+    ),
+    RobotBinarySensorDescription(
+        key="firmware_update",
+        translation_key="firmware_update",
+        device_class=BinarySensorDeviceClass.UPDATE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:package-up",
+        value_fn=lambda data: robot.upgrade_available(data.get("device")),
+    ),
+    RobotBinarySensorDescription(
+        key="indicator_light",
+        translation_key="indicator_light",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:led-on",
+        value_fn=lambda data: robot.indicator_light_enabled(data.get("device")),
     ),
 )
 

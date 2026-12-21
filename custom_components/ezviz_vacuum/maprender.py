@@ -50,6 +50,8 @@ def render_svg(
     room_names: Mapping[int, str] | None = None,
     *,
     show_path: bool = True,
+    forbidden_regions: list[tuple[int, int, int, int, str]] | None = None,
+    virtual_walls: list[tuple[int, int, int, int]] | None = None,
 ) -> bytes | None:
     """Return the map as SVG, or ``None`` when there is no grid."""
     grid = layers.grid
@@ -96,6 +98,23 @@ def render_svg(
                     'stroke-linejoin="round" stroke-linecap="round" '
                     'shape-rendering="geometricPrecision"/>'
                 )
+    zone_stroke = max(1.4, font * 0.25)
+    for left, top, right, bottom, kind in forbidden_regions or ():
+        color = "#3b82f6" if kind == "mop" else "#ef4444"
+        parts.append(
+            f'<rect x="{left}" y="{top}" width="{right - left}" '
+            f'height="{bottom - top}" fill="{color}" fill-opacity="0.35" '
+            f'stroke="{color}" stroke-width="{zone_stroke:.1f}" '
+            'stroke-dasharray="3,2" shape-rendering="geometricPrecision"/>'
+        )
+    wall_stroke = max(2.0, font * 0.35)
+    for x1, y1, x2, y2 in virtual_walls or ():
+        parts.append(
+            f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" '
+            f'stroke="#ef4444" stroke-width="{wall_stroke:.1f}" '
+            'stroke-dasharray="3.5,2" stroke-linecap="round" '
+            'shape-rendering="geometricPrecision"/>'
+        )
     for room_id, points in sorted(layers.rooms.items()):
         name = room_names.get(room_id)
         if not name:

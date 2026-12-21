@@ -75,6 +75,7 @@ class EzvizVacuumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.last_zones: list[Zone] = []
         self._map_cache: dict[str, tuple[int | None, dict[str, Any]]] = {}
         self._map_show_path: bool | None = None
+        self._map_overlays: tuple[Any, Any] | None = None
         self._map_cache_id: int | None = None
         self.room_names: dict[int, str] = {}
         self.room_generic: frozenset[int] = frozenset()
@@ -183,6 +184,7 @@ class EzvizVacuumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._device_is_stale(task_name):
             self.serial, self._device = await self._async_fetch_device(cloud)
             self._device_fetched = monotonic()
+        await self._async_hydrate_std_clean_cfg()
         if task_name is not None:
             self._device_task = task_name
 
@@ -420,6 +422,12 @@ class EzvizVacuumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if show_path != self._map_show_path:
             self._map_show_path = show_path
             changed = True
+        forbidden_regions = robot.forbidden_regions(self._device, map_id)
+        virtual_walls = robot.virtual_walls(self._device, map_id)
+        overlays = (tuple(forbidden_regions), tuple(virtual_walls))
+        if overlays != self._map_overlays:
+            self._map_overlays = overlays
+            changed = True
         if not changed and self.map_image is not None:
             return
 
@@ -436,13 +444,51 @@ class EzvizVacuumCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
         }
         image = await self.hass.async_add_executor_job(
-            partial(render_svg, layers, names, show_path=show_path)
+            partial(
+                render_svg,
+                layers,
+                names,
+                show_path=show_path,
+                forbidden_regions=forbidden_regions,
+                virtual_walls=virtual_walls,
+            )
         )
         if layers.grid is not None:
             self.map_grid = layers.grid
         if image is not None and image != self.map_image:
             self.map_image = image
             self.map_image_updated = dt_util.utcnow()
+
+    async def _async_hydrate_std_clean_cfg(self) -> None:
+        """Fetch ``SweeperMapMgr/StdCleanCfg`` when device_infos only sends ``True``.
+
+        Models like the RE5 Plus report ``StdCleanCfg: true`` in ``device_infos``
+        as a presence flag; reading the feature directly returns the actual list
+        containing ``fanMode``, ``waterQuantity``, ``cleanTimes`` and
+        ``cleanConfigType``.
+        """
+        if self._device is None or self.robot_api is None:
+            return
+        tree = robot.robot_features(self._device)
+        map_mgr = tree.get("SweeperMapMgr") if isinstance(tree, dict) else None
+        if not isinstance(map_mgr, dict) or map_mgr.get("StdCleanCfg") is not True:
+            return
+        try:
+            data = await self.hass.async_add_executor_job(
+                partial(
+                    self.robot_api.get_feature,
+                    self.serial,
+                    domain="SweeperMapMgr",
+                    identifier="StdCleanCfg",
+                )
+            )
+        except Exception as err:  # noqa: BLE001 - optional hydration
+            self.logger.debug("Could not read StdCleanCfg: %s", err)
+            return
+        if isinstance(data, list):
+            self._device = apply_write(
+                self._device, ("SweeperMapMgr", "StdCleanCfg", data)
+            )
 
     async def async_refresh_device(self) -> None:
         """Fetch the full device report on the next update."""

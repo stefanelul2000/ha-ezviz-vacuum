@@ -146,6 +146,79 @@ class MapTests(unittest.TestCase):
             robot.maps(device), [(16, "Floor (16)"), (12, "Floor (12)"), (5, "Map 5")]
         )
 
+    def test_forbidden_regions_and_virtual_walls_filter_by_map(self) -> None:
+        device = {
+            "FEATURE_INFO": {
+                "0": {
+                    "SweepingRobot": {
+                        "SweeperMapMgr": {
+                            "ForbiddenRegion": [
+                                {
+                                    "mapID": 12,
+                                    "position": [
+                                        {
+                                            "ltx": 1163,
+                                            "lty": 1080,
+                                            "rbx": 1183,
+                                            "rby": 1114,
+                                            "type": "sweepMop",
+                                        }
+                                    ],
+                                },
+                                {"mapID": 16, "position": []},
+                            ],
+                            "VirtualWall": [
+                                {
+                                    "mapID": 12,
+                                    "position": [
+                                        {
+                                            "startX": 1250,
+                                            "startY": 1053,
+                                            "endX": 1250,
+                                            "endY": 965,
+                                        }
+                                    ],
+                                }
+                            ],
+                        }
+                    }
+                }
+            }
+        }
+        self.assertEqual(
+            robot.forbidden_regions(device, 12), [(1163, 1080, 1183, 1114, "sweepMop")]
+        )
+        self.assertEqual(robot.forbidden_regions(device, 16), [])
+        self.assertEqual(robot.virtual_walls(device, 12), [(1250, 1053, 1250, 965)])
+        self.assertEqual(robot.virtual_walls(device, 16), [])
+
+    def test_upgrade_indicator_and_language_helpers(self) -> None:
+        device = {
+            "UPGRADE": {"isNeedUpgrade": 1},
+            "STATUS": {"optionals": {"IndicatorLight": {"enable": 0, "mode": 0}}},
+            "FEATURE_INFO": {
+                "0": {
+                    "SweepingRobot": {
+                        "InfoMgr": {"DeviceLanguage": {"languageType": "polish"}},
+                        "SoundSetting": {
+                            "VoiceFileDownloadProgress": {
+                                "language": "polish",
+                                "status": "success",
+                                "progress": 100,
+                            }
+                        },
+                    }
+                }
+            },
+        }
+        self.assertIs(robot.upgrade_available(device), True)
+        self.assertIs(robot.indicator_light_enabled(device), False)
+        self.assertEqual(robot.device_language(device), "polish")
+        self.assertEqual(
+            robot.voice_pack_info(device),
+            {"language": "polish", "status": "success", "progress": 100},
+        )
+
     @staticmethod
     def _re4_device(room_clean_cfg: object) -> dict:
         return {

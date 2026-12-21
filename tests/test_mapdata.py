@@ -144,6 +144,15 @@ class RenderTests(unittest.TestCase):
         self.assertIn("<circle", svg)
         hidden = maprender.render_svg(layers, {}, show_path=False).decode()
         self.assertNotIn("<polyline", hidden)
+        overlaid = maprender.render_svg(
+            layers,
+            {},
+            forbidden_regions=[(1, 1, 4, 3, "sweepMop"), (5, 0, 7, 2, "mop")],
+            virtual_walls=[(2, 0, 2, 3)],
+        ).decode()
+        self.assertIn('stroke="#ef4444"', overlaid)
+        self.assertIn('stroke="#3b82f6"', overlaid)
+        self.assertIn('x1="2" y1="0" x2="2" y2="3"', overlaid)
 
     def test_no_grid(self) -> None:
         maprender = load("maprender")
