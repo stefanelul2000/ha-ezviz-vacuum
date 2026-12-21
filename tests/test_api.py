@@ -500,3 +500,4 @@ class ModelVariantTests(unittest.TestCase):
         with self.assertRaises(load("api").EzvizVacuumApiError):
             self.api.clean_control("AB1234567", "start")
         self.assertEqual(self.names(), ["CleanControl"])
+        
